@@ -76,14 +76,7 @@ pub fn load_factory<C: crate::RuntimeName, I: Interface>() -> crate::Result<I> {
                 &mut factory as *mut _ as *mut _,
             )
         };
-        let mut code = get_com_factory();
-
-        // If combase hasn't been loaded yet, load it automatically so that this "just works"
-        // for apartment-agnostic code, then retry.
-        if code == CO_E_NOTINITIALIZED {
-            let _ = crate::init_mta();
-            code = get_com_factory();
-        }
+        let code = get_com_factory();
 
         code
     };

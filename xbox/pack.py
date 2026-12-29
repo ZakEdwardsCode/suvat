@@ -13,12 +13,18 @@ for r, _, fs in os.walk(f"{P}/game"):
             open(f"{r}/{f}", "w", encoding="utf8").write(t.replace("<head>", '<head><script src="/xbox.js"></script>'))
 shutil.copy(f"{H}/app/target/x86_64-pc-windows-msvc/release/suvat.exe", P)
 shutil.copy(f"{H}/dl/wv2/runtimes/win-x64/native_uap/Microsoft.Web.WebView2.Core.dll", P)
+shutil.copy(f"{H}/dl/wv2/lib/Microsoft.Web.WebView2.Core.winmd", P)
+# What a Series S needs before it will open an app at all. Break one and it installs, then drops back to Dev Home without a word
+exe = open(f"{P}/suvat.exe", "rb").read(); pe = struct.unpack_from("<I", exe, 60)[0]; u = lambda o: struct.unpack_from("<H", exe, pe + o)[0]
+assert (6, 2) <= (u(72), u(74)) <= (10, 0) and u(94) & 0x1000, "not marked as an Xbox-ready app"
+asks = {l.split()[0].lower() for l in subprocess.run(["python3", f"{H}/imports.py", f"{P}/suvat.exe"], capture_output=True, text=True, check=True).stdout.splitlines()}
+assert asks and not asks - set(open(f"{H}/console-files.txt").read().split()), f"system files not seen working on the console: {asks}"
 shutil.copy(f"{H}/dl/wv2/LICENSE.txt", f"{P}/WebView2-LICENSE.txt")
 for f in ("LICENSE", "CREDITS.md", "THIRD_PARTY_NOTICES.md"): shutil.copy(f"{H}/../{f}", f"{P}/{f}.txt" if "." not in f else P)
 subprocess.run(["node", f"{H}/icons.cjs", f"{P}/Assets"], check=True)
-classes = "".join(f'<ActivatableClass ActivatableClassId="Microsoft.Web.WebView2.Core.{c}" ThreadingModel="both"/>' for c in ("CoreWebView2Environment", "CoreWebView2EnvironmentOptions", "CoreWebView2ControllerWindowReference", "CoreWebView2CustomSchemeRegistration"))
+classes = "".join(f'<ActivatableClass ActivatableClassId="Microsoft.Web.WebView2.Core.{c}" ThreadingModel="both"/>' for c in ("CoreWebView2Environment", "CoreWebView2EnvironmentOptions", "CoreWebView2ControllerWindowReference", "CoreWebView2CustomSchemeRegistration", "CoreWebView2CompositionController", "CoreWebView2PointerInfo", "CoreWebView2PhysicalKeyStatus"))
 open(f"{P}/AppxManifest.xml", "w", encoding="utf8").write(f'''<?xml version="1.0" encoding="utf-8"?>
-<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" IgnorableNamespaces="uap">
   <Identity Name="ZakEdwards.SUVAT" Publisher="CN=Zak Edwards" Version="{V}" ProcessorArchitecture="x64"/>
   <Properties><DisplayName>SUVAT</DisplayName><PublisherDisplayName>Zak Edwards</PublisherDisplayName><Logo>Assets\\Store.png</Logo></Properties>
   <Dependencies><TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
@@ -31,11 +37,11 @@ open(f"{P}/AppxManifest.xml", "w", encoding="utf8").write(f'''<?xml version="1.0
       </uap:VisualElements>
     </Application>
   </Applications>
-  <Capabilities><Capability Name="internetClient"/><rescap:Capability Name="expandedResources"/></Capabilities>
+  <Capabilities><Capability Name="internetClient"/></Capabilities>
   <Extensions><Extension Category="windows.activatableClass.inProcessServer"><InProcessServer><Path>Microsoft.Web.WebView2.Core.dll</Path>{classes}</InProcessServer></Extension></Extensions>
 </Package>
 ''')
-TYPES = {"html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json", "png": "image/png", "xml": "application/vnd.ms-appx.manifest+xml", "exe": "application/x-msdownload", "dll": "application/x-msdownload", "txt": "text/plain"}
+TYPES = {"html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json", "png": "image/png", "xml": "application/vnd.ms-appx.manifest+xml", "winmd": "application/octet-stream", "exe": "application/x-msdownload", "dll": "application/x-msdownload", "txt": "text/plain"}
 names = sorted(os.path.relpath(f"{r}/{f}", P) for r, _, fs in os.walk(P) for f in fs)
 names.remove("AppxManifest.xml"); names.append("AppxManifest.xml")
 for n in names: assert re.fullmatch(r"[A-Za-z0-9 ._~/@+()-]+", n), n

@@ -1,12 +1,12 @@
 //! What a C runtime would otherwise bring: memory, time, and the few symbols the compiler expects
 use core::alloc::{GlobalAlloc, Layout};
 use core::ffi::c_void;
-windows_link::link!("kernel32.dll" "system" fn GetProcessHeap() -> *mut c_void);
-windows_link::link!("kernel32.dll" "system" fn HeapAlloc(h: *mut c_void, f: u32, n: usize) -> *mut c_void);
-windows_link::link!("kernel32.dll" "system" fn HeapFree(h: *mut c_void, f: u32, p: *mut c_void) -> i32);
-windows_link::link!("kernel32.dll" "system" fn Sleep(ms: u32));
-windows_link::link!("kernel32.dll" "system" fn GetTickCount64() -> u64);
-windows_link::link!("kernel32.dll" "system" fn ExitProcess(code: u32) -> !);
+windows_link::link!("api-ms-win-core-heap-l1-1-0.dll" "system" fn GetProcessHeap() -> *mut c_void);
+windows_link::link!("api-ms-win-core-heap-l1-1-0.dll" "system" fn HeapAlloc(h: *mut c_void, f: u32, n: usize) -> *mut c_void);
+windows_link::link!("api-ms-win-core-heap-l1-1-0.dll" "system" fn HeapFree(h: *mut c_void, f: u32, p: *mut c_void) -> i32);
+windows_link::link!("api-ms-win-core-synch-l1-2-0.dll" "system" fn Sleep(ms: u32));
+windows_link::link!("api-ms-win-core-sysinfo-l1-1-0.dll" "system" fn GetTickCount64() -> u64);
+windows_link::link!("api-ms-win-core-processthreads-l1-1-0.dll" "system" fn ExitProcess(code: u32) -> !);
 windows_link::link!("api-ms-win-core-winrt-l1-1-0.dll" "system" fn RoInitialize(kind: i32) -> i32);
 
 struct Heap;
@@ -28,13 +28,41 @@ unsafe impl GlobalAlloc for Heap {
 #[global_allocator]
 static HEAP: Heap = Heap;
 
-pub fn init() { unsafe { RoInitialize(1); } }
+windows_link::link!("api-ms-win-core-processthreads-l1-1-0.dll" "system" fn CreateThread(a: *mut c_void, stack: usize, f: unsafe extern "system" fn(*mut c_void) -> u32, p: *mut c_void, flags: u32, id: *mut u32) -> *mut c_void);
+windows_link::link!("api-ms-win-core-synch-l1-1-0.dll" "system" fn WaitForSingleObject(h: *mut c_void, ms: u32) -> u32);
+windows_link::link!("api-ms-win-core-handle-l1-1-0.dll" "system" fn CloseHandle(h: *mut c_void) -> i32);
+windows_link::link!("api-ms-win-core-file-l1-1-0.dll" "system" fn CreateFileW(p: *const u16, access: u32, share: u32, s: *mut c_void, how: u32, flags: u32, t: *mut c_void) -> *mut c_void);
+windows_link::link!("api-ms-win-core-file-l1-1-0.dll" "system" fn WriteFile(h: *mut c_void, b: *const u8, n: u32, w: *mut u32, o: *mut c_void) -> i32);
+windows_link::link!("api-ms-win-core-file-l1-1-0.dll" "system" fn ReadFile(h: *mut c_void, b: *mut u8, n: u32, r: *mut u32, o: *mut c_void) -> i32);
+windows_link::link!("api-ms-win-core-errorhandling-l1-1-0.dll" "system" fn SetUnhandledExceptionFilter(f: unsafe extern "system" fn(*const *const Fault) -> i32) -> *mut c_void);
+#[repr(C)]
+struct Fault { code: u32, flags: u32, next: *const Fault, at: usize }
+unsafe extern "system" fn fault(p: *const *const Fault) -> i32 { let f = &**p; crate::note(&alloc::format!("fault {:x} at {:x}, start at {:x}", f.code, f.at, crate::start as usize)); 0 }
+
+/** Marks this thread the way the console insists on before an app may start (0x8001010E otherwise) */
+pub fn init() -> i32 { unsafe { RoInitialize(1) } }
+pub fn watch() { unsafe { SetUnhandledExceptionFilter(fault); } }
+/** Runs something on a fresh thread and waits for it */
+pub fn thread(f: unsafe extern "system" fn(*mut c_void) -> u32) { unsafe { let h = CreateThread(core::ptr::null_mut(), 0, f, core::ptr::null_mut(), 0, core::ptr::null_mut()); if !h.is_null() { WaitForSingleObject(h, u32::MAX); CloseHandle(h); } } }
+fn wide(p: &str) -> alloc::vec::Vec<u16> { p.encode_utf16().chain([0]).collect() }
+const NONE: *mut c_void = usize::MAX as *mut c_void;
+/** Adds to a file (`fresh` starts it again) */
+pub fn append(path: &str, text: &str, fresh: bool) { unsafe {
+    let h = CreateFileW(wide(path).as_ptr(), if fresh { 0x4000_0000 } else { 4 }, 3, core::ptr::null_mut(), if fresh { 2 } else { 4 }, 0x80, core::ptr::null_mut());
+    if h != NONE { let mut n = 0; WriteFile(h, text.as_ptr(), text.len() as u32, &mut n, core::ptr::null_mut()); CloseHandle(h); }
+} }
+pub fn read(path: &str) -> alloc::string::String { unsafe {
+    let h = CreateFileW(wide(path).as_ptr(), 0x8000_0000, 3, core::ptr::null_mut(), 3, 0x80, core::ptr::null_mut());
+    if h == NONE { return Default::default(); }
+    let mut b = alloc::vec![0u8; 8192]; let mut n = 0; ReadFile(h, b.as_mut_ptr(), 8192, &mut n, core::ptr::null_mut()); CloseHandle(h); b.truncate(n as usize);
+    alloc::string::String::from_utf8_lossy(&b).into_owned()
+} }
 pub fn sleep(ms: u32) { unsafe { Sleep(ms) } }
 pub fn now() -> u64 { unsafe { GetTickCount64() } }
 pub fn exit(code: u32) -> ! { unsafe { ExitProcess(code) } }
 
 #[panic_handler]
-fn panic(_: &core::panic::PanicInfo) -> ! { exit(0x5357) }
+fn panic(i: &core::panic::PanicInfo) -> ! { crate::note(&alloc::format!("panic {i}")); exit(0x5357) }
 #[no_mangle]
 static _fltused: i32 = 0;
 #[no_mangle]

@@ -2,4 +2,4 @@
 target = "x86_64-pc-windows-msvc"
 [target.x86_64-pc-windows-msvc]
 linker = "lld-link"
-rustflags = ["-Clinker-flavor=lld-link","-Clink-arg=/NODEFAULTLIB","-Clink-arg=/ENTRY:start","-Clink-arg=/SUBSYSTEM:WINDOWS,10.0","-Clink-arg=/APPCONTAINER","-Clink-arg=/DYNAMICBASE","-Clink-arg=/NXCOMPAT","-Clink-arg=/HIGHENTROPYVA","-Clink-arg=/Brepro"]
+rustflags = ["-Clinker-flavor=lld-link","-Clink-arg=/NODEFAULTLIB","-Clink-arg=/ENTRY:start","-Clink-arg=/SUBSYSTEM:WINDOWS,6.02","-Clink-arg=/APPCONTAINER","-Clink-arg=/DYNAMICBASE","-Clink-arg=/NXCOMPAT","-Clink-arg=/HIGHENTROPYVA","-Clink-arg=/Brepro"]

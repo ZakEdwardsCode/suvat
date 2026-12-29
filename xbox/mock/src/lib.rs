@@ -40,6 +40,8 @@ fn s(h: P) -> String { unsafe { let h: &HSTRING = transmute(&h); h.to_string_los
 fn hs(t: &str) -> P { unsafe { transmute(HSTRING::from(t)) } }
 
 unsafe extern "system" fn run(_: P, src: P) -> i32 {
+    static RUNS: A = A::new(0);
+    if scenario() == b'6' && RUNS.fetch_add(1, S) == 0 { log("console: refuses the first thread"); return 0x8001010Eu32 as i32; }
     log("console: Run");
     let src: Ref<IFrameworkViewSource> = transmute(src);
     let view = src.as_ref().unwrap().CreateView().unwrap();
@@ -60,9 +62,10 @@ unsafe extern "system" fn tick(_: P, _o: i32) -> i32 {
     let n = TICK.fetch_add(1, S);
     let say = |t: &'static str| { TEXT.store(t.as_ptr() as usize, S); KIND.store(t.len(), S); raise(&MSG, obj(&ICoreWebView2WebMessageReceivedEventArgs::IID, 0)); };
     let die = |k: i32| { KIND.store(k as usize, S); log(&format!("console: engine part {k} dies")); raise(&FAILED, obj(&ICoreWebView2ProcessFailedEventArgs::IID, 0)); };
+    if scenario() == b'5' && n == 30 { log("console: the app is killed while loading"); rt::exit(9) }
     if scenario() == b'2' { if n > 60 { log("test over"); rt::exit(0) } return 0; }
     if scenario() == b'3' { if n > 40 && n % 40 == 0 { die(1); } if n > 520 { log("test over"); rt::exit(0) } return 0; }
-    match n { 20 => { log("game: ready"); say("ready") } 40 => { log("game: rumble"); say("r 500 400 0 250 40") } 90 => { log("console: window size changed"); raise(&SIZE, obj(&IInspectable::IID, 0)) }
+    match n { 20 => { log("game: ready"); say("ready") } 30 => say("playing"), 40 => { log("game: rumble"); say("r 500 400 0 250 40") } 90 => { log("console: window size changed"); raise(&SIZE, obj(&IInspectable::IID, 0)) }
         120 => die(6), 150 => say("ready"), 180 => say("rubbish from a page"), 200 => die(0), 260 => { say("ready") } 300 => { log(&format!("controller updates sent: {}", POSTS.load(S))); log("test over"); rt::exit(0) } _ => {} }
     0
 }
@@ -79,18 +82,25 @@ unsafe extern "system" fn post(_: P, j: P) -> i32 { let n = POSTS.fetch_add(1, S
 unsafe extern "system" fn set_bounds(_: P, r: Rect) -> i32 { log(&format!("app: game fills {}x{}", r.width, r.height)); 0 }
 unsafe extern "system" fn kind(_: P, r: *mut i32) -> i32 { *r = KIND.load(S) as i32; 0 }
 unsafe extern "system" fn text(_: P, o: *mut P) -> i32 { *o = hs(core::str::from_utf8_unchecked(core::slice::from_raw_parts(TEXT.load(S) as *const u8, KIND.load(S)))); 0 }
-unsafe extern "system" fn path(_: P, o: *mut P) -> i32 { *o = hs("S:\\Program Files\\WindowsApps\\SUVAT"); 0 }
+unsafe extern "system" fn path(_: P, o: *mut P) -> i32 { *o = hs("Z:\\tmp\\notes"); 0 }
 unsafe extern "system" fn pads(_: P, o: *mut P) -> i32 { *o = obj(&IUnknown::IID, 9); 0 }
 unsafe extern "system" fn size1(_: P, o: *mut u32) -> i32 { *o = 1; 0 }
 unsafe extern "system" fn at(_: P, i: u32, o: *mut P) -> i32 { *o = obj(&IGamepad::IID, 0); 0 }
 unsafe extern "system" fn reading(_: P, r: *mut GamepadReading) -> i32 { *r = core::mem::zeroed(); (*r).buttons = GamepadButtons(4); (*r).right_trigger = 0.75; (*r).left_thumbstick_x = -0.5; (*r).left_thumbstick_y = 0.25; 0 }
 unsafe extern "system" fn vib(_: P, v: GamepadVibration) -> i32 { log(&format!("app: rumble {} {} {} {}", v.left_motor, v.right_motor, v.left_trigger, v.right_trigger)); 0 }
 unsafe extern "system" fn dialog(_: P, c: P, t: P, o: *mut P) -> i32 { log(&format!("app: message on screen: {}", s(c).replace('\n', " / "))); *o = obj(&IMessageDialog::IID, 0); 0 }
-unsafe extern "system" fn show(_: P, o: *mut P) -> i32 { *o = obj(&IUnknown::IID, 0); 0 }
+unsafe extern "system" fn show(_: P, o: *mut P) -> i32 { *o = obj(&IUnknown::IID, CTL); 0 }
 unsafe extern "system" fn activate(this: P, o: *mut P) -> i32 { *o = obj(&IInspectable::IID, 0); 0 }
 
+unsafe extern "system" fn set_size(_: P, v: windows_numerics::Vector2) -> i32 { log(&format!("app: layer {}x{}", v.x, v.y)); 0 }
+unsafe extern "system" fn ok1(_: P, a: P) -> i32 { 0 }
+unsafe extern "system" fn comp_ctl(_: P, w: P, o: *mut P) -> i32 { log("app: open engine in a layer"); *o = obj(&IUnknown::IID, CTL); 0 }
+unsafe extern "system" fn comp_result(_: P, o: *mut P) -> i32 { *o = obj(&ICoreWebView2CompositionController::IID, 0); 0 }
+unsafe extern "system" fn limit(_: P, o: *mut u64) -> i32 { *o = if scenario() == b'4' { 1000 << 20 } else { 5000 << 20 }; 0 }
+unsafe extern "system" fn ver(_: P, o: *mut P) -> i32 { *o = hs("149.0 test"); 0 }
+unsafe extern "system" fn folder(_: P, o: *mut P) -> i32 { *o = hs("Z:\\tmp\\notes"); 0 }
 fn fill(i: &GUID, tag: usize, v: &mut [usize; 300]) {
-    if tag == ENV || tag == CTL { v[8] = if tag == ENV { env_result as usize } else { ctl_result as usize }; v[7] = status as usize; return; }
+    if tag == ENV || tag == CTL { v[8] = if tag == ENV { env_result as usize } else { comp_result as usize }; v[7] = status as usize; return; }
     if tag == 9 { v[6] = at as usize; v[7] = size1 as usize; return; }
     if *i == GUID::from_u128(0x00000035_0000_0000_c000_000000000046) { v[6] = activate as usize; }
     if *i == ICoreApplication::IID { set!(v, ICoreApplication_Vtbl, Run, run); }
@@ -111,6 +121,17 @@ fn fill(i: &GUID, tag: usize, v: &mut [usize; 300]) {
     if *i == ICoreWebView2_3::IID { set!(v, ICoreWebView2_3_Vtbl, SetVirtualHostNameToFolderMapping, map); }
     if *i == ICoreWebView2ProcessFailedEventArgs::IID { set!(v, ICoreWebView2ProcessFailedEventArgs_Vtbl, ProcessFailedKind, kind); }
     if *i == ICoreWebView2WebMessageReceivedEventArgs::IID { set!(v, ICoreWebView2WebMessageReceivedEventArgs_Vtbl, TryGetWebMessageAsString, text); }
+    if *i == ICompositor::IID { set!(v, ICompositor_Vtbl, CreateTargetForCurrentView, give!(ICompositionTarget)); set!(v, ICompositor_Vtbl, CreateContainerVisual, give!(IContainerVisual)); }
+    if *i == IContainerVisual::IID { set!(v, IContainerVisual_Vtbl, Children, give!(IVisualCollection)); }
+    if *i == IVisualCollection::IID { set!(v, IVisualCollection_Vtbl, InsertAtTop, ok1); }
+    if *i == ICompositionTarget::IID { set!(v, ICompositionTarget_Vtbl, SetRoot, ok1); }
+    if *i == IVisual::IID { set!(v, IVisual_Vtbl, SetSize, set_size); }
+    if *i == ICoreWebView2CompositionController::IID { set!(v, ICoreWebView2CompositionController_Vtbl, SetRootVisualTarget, ok1); }
+    if *i == ICoreWebView2Environment3::IID { set!(v, ICoreWebView2Environment3_Vtbl, CreateCoreWebView2CompositionControllerAsync, comp_ctl); }
+    if *i == ICoreWebView2EnvironmentStatics::IID { set!(v, ICoreWebView2EnvironmentStatics_Vtbl, GetAvailableBrowserVersionString, ver); }
+    if *i == IMemoryManagerStatics::IID { set!(v, IMemoryManagerStatics_Vtbl, AppMemoryUsageLimit, limit); }
+    if *i == IApplicationDataStatics::IID { set!(v, IApplicationDataStatics_Vtbl, Current, give!(IApplicationData)); }
+    if *i == IApplicationData::IID { set!(v, IApplicationData_Vtbl, LocalFolder, give!(IStorageFolder)); }
     if *i == IPackageStatics::IID { set!(v, IPackageStatics_Vtbl, Current, give!(IPackage)); }
     if *i == IPackage::IID { set!(v, IPackage_Vtbl, InstalledLocation, give!(IStorageFolder)); }
     if *i == IStorageItem::IID { set!(v, IStorageItem_Vtbl, Path, path); }
