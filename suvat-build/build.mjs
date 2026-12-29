@@ -30,7 +30,7 @@ edit('src/lib/hosted-content.ts', ['new Set(["lc26", "lc25"])', 'new Set(["lc26"
 wr('src/app/page.tsx', 'export { default, metadata } from "./play/page";\n');
 let site = rd('src/lib/site.ts');
 site = site.replace('"https://librecorsa.org").replace', '"https://suvat-gp.vercel.app").replace').replace('SITE_NAME = "LibreCorsa"', 'SITE_NAME = "SUVAT"').replace(/SITE_TITLE = ".*?"/, 'SITE_TITLE = "SUVAT: A-Level mechanics from the driver\u2019s seat"').replace(/SITE_DESCRIPTION =\s*".*?"/, 'SITE_DESCRIPTION =\n  "Drive an F1-style car and see the mechanics as it happens: suvat, friction, F = ma and vectors, with the car\u2019s own numbers. Based on LibreCorsa."').replace(/TAKEDOWN_URL = `.*?`/, 'TAKEDOWN_URL = "https://github.com/ZakEdwardsCode"');
-wr('src/lib/site.ts', site + '\n/** This version\'s whole source, made with each build */\nexport const SOURCE_URL = "/source.tar.gz";\n');
+wr('src/lib/site.ts', site + '\n/** This version\'s whole source */\nexport const SOURCE_URL = "https://github.com/ZakEdwardsCode/suvat";\n');
 const MARK = '<rect width="64" height="64" rx="14" fill="#11131a"/><path d="M9 47C20 13 44 13 55 47" fill="none" stroke="#f3f5f7" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 8.4"/><path d="M7 53h50" stroke="#cf0" stroke-width="5" stroke-linecap="round"/>';
 const svg = (inner, bg = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${bg}${inner}</svg>`;
 wr('public/branding/mark.svg', svg(MARK));

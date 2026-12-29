@@ -38,13 +38,9 @@
   "exclude": [
     "node_modules",
     "out",
-    "docs-site",
     "launcher/dist",
     "scripts",
-    "cloudflare",
-    "docs-site",
-    "apple",
-    "launcher",
-    "android"
+    "xbox",
+    "suvat-build"
   ]
 }

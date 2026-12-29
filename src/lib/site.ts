@@ -52,5 +52,5 @@ export const AUTHOR_PROFILES = [
   "https://www.reddit.com/user/qwertyalp1020",
 ] as const;
 
-/** This version's whole source, made with each build */
-export const SOURCE_URL = "/source.tar.gz";
+/** This version's whole source */
+export const SOURCE_URL = "https://github.com/ZakEdwardsCode/suvat";

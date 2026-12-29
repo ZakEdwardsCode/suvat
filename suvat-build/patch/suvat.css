@@ -1,10 +1,10 @@
 /* Added for SUVAT: the wordmark and the formulas */
 .suvat-word { font: 600 italic 1em/.8 "STIX Two Text", Georgia, serif; letter-spacing: .02em; color: #f3f5f7; padding: 0 .08em .12em 0; }
-.suvat-strip { position: absolute; z-index: 9; left: 50%; top: 15vh; transform: translateX(-50%); display: flex; align-items: flex-start; pointer-events: none; white-space: nowrap; color: #f3f5f7; font: 600 italic clamp(23px, 4.6vmin, 46px)/1.05 "STIX Two Text", Georgia, serif; padding: .28em .42em .2em; border-radius: 12px; background: rgba(8, 9, 13, .58); animation: suvat-in .22s ease-out; }
+.suvat-strip { position: absolute; z-index: 9; left: 50%; top: 15vh; transform: translateX(-50%); display: flex; align-items: flex-start; pointer-events: none; white-space: nowrap; color: #f3f5f7; font: 600 italic clamp(23px, 5.8vmin, 64px)/1.05 "STIX Two Text", Georgia, serif; padding: .28em .42em .2em; border-radius: 12px; background: rgba(8, 9, 13, .58); animation: suvat-in .22s ease-out; }
 @keyframes suvat-in { from { opacity: 0; } }
 .suvat-term { display: grid; justify-items: center; padding: 0 .09em; }
 .suvat-term sup { font-size: .55em; line-height: 0; vertical-align: .62em; font-style: normal; } .suvat-term sub { font-size: .42em; line-height: 0; }
-.suvat-val { font: 600 max(12px, .36em)/1.25 var(--font-geist-mono), monospace; font-style: normal; min-width: 3.4em; min-height: 1.25em; text-align: center; font-variant-numeric: tabular-nums; }
+.suvat-val { font: 600 max(12px, .5em)/1.25 var(--font-geist-mono), monospace; font-style: normal; min-width: 3.4em; min-height: 1.25em; text-align: center; font-variant-numeric: tabular-nums; }
 .suvat-term.op { font-style: normal; font-weight: 400; } .suvat-term.op .suvat-val { min-width: 0; }
 .suvat-term.ask { color: #cf0; }
 .suvat-toggle { position: absolute; z-index: 60; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border-radius: 22px; background: #cf0; color: #08090d; font: 700 15px var(--font-geist), sans-serif; }
