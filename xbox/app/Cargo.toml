@@ -1,0 +1,20 @@
+[package]
+name = "suvat"
+version = "1.0.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+[dependencies]
+windows-core = { version = "=0.101.0", default-features = false, features = ["proc-macros"] }
+windows-future = { version = "*", default-features = false }
+windows-collections = { version = "*", default-features = false }
+windows-time = { version = "*", default-features = false }
+windows-link = "0.101"
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+
+# The console has combase.dll for certain; ole32.dll is a desktop file. Only that name is changed
+[patch.crates-io]
+windows-core = { path = "vendor/windows-core" }
