@@ -71,10 +71,20 @@ edit('src/components/menu/RequestPanel.tsx', ['https://github.com/librecorsa/lib
 edit('src/components/menu/TitleMenu.tsx', ['["press", t("press"), withBasePath("/press")],', '["source", "Source code", SOURCE_URL],'], ['["privacy", t("privacy"), withBasePath("/privacy")],', '["librecorsa", "Powered by LibreCorsa", "https://librecorsa.org"],'], ['["github", "GitHub", REPO_URL],', ''], ['withBasePath("/support")', '"https://librecorsa.org/support"'], [/import \{([^}]*)REPO_URL([^}]*)\} from "@\/lib\/site";/, 'import {$1REPO_URL, SOURCE_URL$2} from "@/lib/site";']);
 edit('src/components/LibreCorsaSimulator.tsx', [/withBasePath\("\/support/, '("https://librecorsa.org/support'],
   // 3. The formulas
-  [/(\n\s*)(\{phase === "driving" \|\| hudEditing \? \(\n\s*<F1TelemetryHud)/, '$1{phase === "driving" && session ? <FormulaStrip getTelemetry={session.getTelemetry} paused={paused} /> : null}$1$2'],
-  [/\nimport /, '\nimport { FormulaStrip } from "@/components/hud/FormulaStrip";\nimport ']);
+  [/(\n\s*)(\{phase === "driving" \|\| hudEditing \? \(\n\s*<F1TelemetryHud)/, '$1{phase === "driving" && session ? <FormulaStrip getTelemetry={session.getTelemetry} paused={paused} /> : null}$1{phase === "driving" ? <FrameCounter /> : null}$1$2'],
+  [/\nimport /, '\nimport { FormulaStrip } from "@/components/hud/FormulaStrip";\nimport { FrameCounter } from "@/components/hud/FrameCounter";\nimport ']);
 fs.copyFileSync(path.join(HERE, 'patch/FormulaStrip.tsx'), P('src/components/hud/FormulaStrip.tsx'));
 fs.copyFileSync(path.join(HERE, 'patch/formula-brain.ts'), P('src/lib/formula-brain.ts'));
+for (const f of ['less-waste.ts', 'frame-meter.ts']) fs.copyFileSync(path.join(HERE, 'patch', f), P(`src/lib/render/${f}`));
+fs.copyFileSync(path.join(HERE, 'patch/FrameCounter.tsx'), P('src/components/hud/FrameCounter.tsx'));
+// The same picture for less work, and a frame counter (less-waste.ts, frame-meter.ts)
+edit('src/lib/drive-session.ts',
+  ['\nimport ', '\nimport { nextShadowTurn, restFarShadows } from "@/lib/render/less-waste";\nimport { FrameMeter, frameMeter } from "@/lib/render/frame-meter";\nimport '],
+  ['          postFx.render(drawDtS);', '          nextShadowTurn(camera);\n          postFx.render(drawDtS);'],
+  ['    const builtCircuit = buildCircuitScene(track);', '    restFarShadows(env.sunLight);\n    const builtCircuit = buildCircuitScene(track);'],
+  ['    renderer.setAnimationLoop(sessionPerf ? timedAnimate : animate);', '    const meter = new FrameMeter(renderer.getContext() as WebGL2RenderingContext);\n    frameMeter.now = meter;\n    const run = sessionPerf ? timedAnimate : animate;\n    renderer.setAnimationLoop((nowMs: number) => {\n      if (gpuLost) return run(nowMs);\n      meter.begin();\n      try { run(nowMs); } finally { meter.end(lastDrawMs === nowMs); }\n    });']);
+// The cars' reflections film one side of the world every other frame instead of every frame
+edit('src/lib/render/car-reflection-probe.ts', ['this.quality === "medium" ? 3 : 1;', 'this.quality === "medium" ? 3 : 2;']);
 fs.copyFileSync(path.join(HERE, 'patch/suvat.css'), P('src/app/suvat.css'));
 fs.copyFileSync(path.join(HERE, 'patch/car-thumb.webp'), P('public/lc26/thumbs/librecorsa.webp'));
 // mph from the start

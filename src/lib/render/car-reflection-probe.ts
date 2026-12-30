@@ -128,7 +128,7 @@ export class CarReflectionProbe {
   update(carPos: THREE.Vector3, hide: THREE.Object3D | null, envIntensity: number): void {
     if (this.quality === "off") return;
     this.frame++;
-    const stride = this.isMobile ? (this.quality === "medium" ? 4 : 2) : this.quality === "medium" ? 3 : 1;
+    const stride = this.isMobile ? (this.quality === "medium" ? 4 : 2) : this.quality === "medium" ? 3 : 2;
     if (this.primed && this.frame % stride !== 0) return;
     this.cubeCamera.position.set(carPos.x, carPos.y + PROBE_HEIGHT_M, carPos.z);
     this.cubeCamera.updateMatrixWorld();

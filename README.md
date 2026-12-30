@@ -43,7 +43,7 @@ Every number is the car's own, live. Pause to hide one of them and work it out y
 
 **Xbox, in Dev Mode:**
 
-1. Download [`SUVAT-1.0.3.msix`](https://github.com/ZakEdwardsCode/suvat/raw/main/download/SUVAT-1.0.3.msix).
+1. Download [`SUVAT-1.0.4.msix`](https://github.com/ZakEdwardsCode/suvat/raw/main/download/SUVAT-1.0.4.msix).
 2. Add it in the Xbox Device Portal and install it. It doesn't need any other files.
 3. In Dev Home, highlight SUVAT, press View, choose **View details** and set **App type** to **Game**.
 

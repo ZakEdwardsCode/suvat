@@ -1,5 +1,6 @@
 "use client";
 
+import { FrameCounter } from "@/components/hud/FrameCounter";
 import { FormulaStrip } from "@/components/hud/FormulaStrip";
 import { CareerScreen } from "@/components/career/CareerScreen";
 import { useCareerDrive } from "@/components/career/useCareerDrive";
@@ -2720,6 +2721,7 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
       ) : null}
 
       {phase === "driving" && session ? <FormulaStrip getTelemetry={session.getTelemetry} paused={paused} /> : null}
+      {phase === "driving" ? <FrameCounter /> : null}
 
       {phase === "driving" || hudEditing ? (
         <F1TelemetryHud

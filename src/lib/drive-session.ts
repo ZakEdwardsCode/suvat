@@ -1,4 +1,6 @@
 import { setDriverBodyShown } from "@/lib/render/driver-figure";
+import { nextShadowTurn, restFarShadows } from "@/lib/render/less-waste";
+import { FrameMeter, frameMeter } from "@/lib/render/frame-meter";
 import * as THREE from "three";
 import { SpotterEngine } from "@/lib/sim/spotter";
 import { text as tx } from "@/lib/text";
@@ -1692,6 +1694,7 @@ export class DriveSession {
     /** The physical rig for this frame's screens (the settings' sizes, distance and angles), while there are three */
     const screenRigNow = () => (screensNow ? screenRig(settings.screens, screensNow.aspect) : null);
 
+    restFarShadows(env.sunLight);
     const builtCircuit = buildCircuitScene(track);
     scene.add(builtCircuit.sceneGroup);
     /**
@@ -5462,6 +5465,7 @@ export class DriveSession {
         } else {
           const t0 = loggedFirstFrame ? 0 : performance.now();
           startupMonitor?.begin();
+          nextShadowTurn(camera);
           postFx.render(drawDtS);
           virtualMirror.draw(screensNow ? screensNow.rects[1] : undefined);
           startupMonitor?.end("render");
@@ -5599,7 +5603,14 @@ export class DriveSession {
       sessionPerf.frame(nowMs, lastDrawMs === nowMs, phase, performance.now() - startMs, frameSimMs);
     };
     // setAnimationLoop runs on window rAF normally and on the headset's frame loop in VR
-    renderer.setAnimationLoop(sessionPerf ? timedAnimate : animate);
+    const meter = new FrameMeter(renderer.getContext() as WebGL2RenderingContext);
+    frameMeter.now = meter;
+    const run = sessionPerf ? timedAnimate : animate;
+    renderer.setAnimationLoop((nowMs: number) => {
+      if (gpuLost) return run(nowMs);
+      meter.begin();
+      try { run(nowMs); } finally { meter.end(lastDrawMs === nowMs); }
+    });
 
     this.teardown = () => {
       disposed = true;

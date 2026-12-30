@@ -93,7 +93,9 @@ fn bounds(w: &CoreWindow) -> Rect {
 fn room() -> u64 { MemoryManager::AppMemoryUsageLimit().unwrap_or(0) >> 20 }
 fn url(drops: u32) -> String { format!("https://{HOST}/index.html?xbox=1&drop={drops}&room={}", room()) }
 fn fit(w: &CoreWindow, s: &Screen) -> Result<()> {
-    let b = bounds(w); s.layer.cast::<IVisual>()?.SetSize(windows_numerics::Vector2 { x: b.width, y: b.height })?; s.page.SetBounds(b)
+    let b = bounds(w); s.layer.cast::<IVisual>()?.SetSize(windows_numerics::Vector2 { x: b.width, y: b.height })?; s.page.SetBounds(b)?;
+    // Laid out 720 lines tall and drawn at every pixel of the TV: words are half as big again, to read from a sofa
+    s.page.SetZoomFactor((b.height as f64 / 720.0).max(1.0))
 }
 /** A message on the TV, up until A is pressed. If even that can't be shown, stays open a while rather than vanish */
 fn say(w: &CoreWindow, title: &str, text: &str) {

@@ -6,31 +6,37 @@
   const app = window.chrome && window.chrome.webview;
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* nothing to do */ } } };
 
-  // ---- Graphics: High, stepping itself down when frames run late, and lower still after a crash
+  // ---- Graphics: the best there is, and never lowered without being asked. Only a crash of the graphics chip's own
+  // process (the app then adds ?drop=1 and up) makes it lighter, for that one start; the choice before it comes back after
   const SAVE = "bugesera.settings.v1";
+  const KEPT = "suvat.graphics";
+  const BEST = { quality: "high", renderScale: 1, autoQuality: false, autoQualityMinScale: 1, fpsCap: 0 };
   const STEPS = [
     null,
     { quality: "medium", renderScale: 1 },
     { quality: "medium", renderScale: 0.8 },
     { quality: "low", renderScale: 1, sharpLow: false },
     { quality: "low", renderScale: 0.75, sharpLow: false },
-    { quality: "low", renderScale: 0.5, sharpLow: false, fpsCap: 30 },
+    { quality: "low", renderScale: 0.5, sharpLow: false },
   ];
-  let step = Number(new URLSearchParams(location.search).get("drop")) || 0;
-  // A crash that takes the whole app with it leaves its mark: two starts in a row that never got a minute in
-  const short = Number(store.get("suvat.short")) || 0;
-  if (!step && short >= 2) step = Math.min(short - 1, 5);
-  store.set("suvat.short", String(short + 1));
-  setTimeout(() => store.set("suvat.short", "0"), 60000);
-  let save = null;
-  try { save = JSON.parse(store.get(SAVE)); } catch { /* starts afresh */ }
-  if (!save || typeof save !== "object") save = { device: "controller", graphics: { quality: "high", renderScale: 1, autoQuality: true, autoQualityMinScale: 0.6 } };
-  if (step) save.graphics = { ...save.graphics, autoQuality: true, ...STEPS[Math.min(step, 5)] };
+  const step = Math.min(5, Number(new URLSearchParams(location.search).get("drop")) || 0);
+  const parsed = (k) => { try { const v = JSON.parse(store.get(k)); return v && typeof v === "object" ? v : null; } catch { return null; } };
+  const save = parsed(SAVE) || { device: "controller" };
+  // Before 1.0.4 the app lowered them by itself and saved that: put right once
+  if (store.get("suvat.best") !== "1") { save.graphics = { ...save.graphics, ...BEST }; store.set("suvat.best", "1"); store.set(KEPT, "null"); }
+  const kept = parsed(KEPT);
+  if (kept) save.graphics = kept;
+  store.set(KEPT, step ? JSON.stringify(save.graphics) : "null");
+  if (step) save.graphics = { ...save.graphics, ...STEPS[step] };
   store.set(SAVE, JSON.stringify(save));
   store.set("bugesera.onboarded", "1");
 
   // The files are already on the console: a second, saved copy would only go stale at the next update
   if ("serviceWorker" in navigator) ServiceWorkerContainer.prototype.register = () => Promise.reject(new Error("not used in the app"));
+  // Blurring what is behind a panel that is 84% solid can't be seen, but makes the chip redo that part of the screen every frame
+  const css = document.createElement("style");
+  css.textContent = "*,*::before,*::after{backdrop-filter:none!important}";
+  document.head.appendChild(css);
   // There is no browser to open a link in
   window.open = () => null;
 
