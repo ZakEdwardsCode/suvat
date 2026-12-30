@@ -95,7 +95,9 @@ fn url(drops: u32) -> String { format!("https://{HOST}/index.html?xbox=1&drop={d
 fn fit(w: &CoreWindow, s: &Screen) -> Result<()> {
     let b = bounds(w); s.layer.cast::<IVisual>()?.SetSize(windows_numerics::Vector2 { x: b.width, y: b.height })?; s.page.SetBounds(b)?;
     // Laid out 720 lines tall and drawn at every pixel of the TV: words are half as big again, to read from a sofa
-    s.page.SetZoomFactor((b.height as f64 / 720.0).max(1.0))
+    // If the console won't, the game still opens, with smaller words
+    if let Err(e) = s.page.SetZoomFactor((b.height as f64 / 720.0).max(1.0)) { note(&format!("zoom {e}")); }
+    Ok(())
 }
 /** A message on the TV, up until A is pressed. If even that can't be shown, stays open a while rather than vanish */
 fn say(w: &CoreWindow, title: &str, text: &str) {
